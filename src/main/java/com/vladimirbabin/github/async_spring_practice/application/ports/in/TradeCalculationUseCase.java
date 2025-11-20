@@ -1,10 +1,8 @@
 package com.vladimirbabin.github.async_spring_practice.application.ports.in;
 
 import com.vladimirbabin.github.async_spring_practice.domain.dto.TradeCalculationDto;
-
-import java.util.List;
-import java.util.concurrent.CompletableFuture;
+import reactor.core.publisher.Flux;
 
 public interface TradeCalculationUseCase {
-    CompletableFuture<List<TradeCalculationDto>> getTradeCalculations();
+    Flux<TradeCalculationDto> getTradeCalculations();
 }

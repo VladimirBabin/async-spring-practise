@@ -4,14 +4,15 @@ import com.vladimirbabin.github.async_spring_practice.application.ports.in.Trade
 import com.vladimirbabin.github.async_spring_practice.application.ports.out.GetPaymentsPort;
 import com.vladimirbabin.github.async_spring_practice.application.ports.out.GetTradesPort;
 import com.vladimirbabin.github.async_spring_practice.domain.dto.TradeCalculationDto;
-import com.vladimirbabin.github.async_spring_practice.domain.model.TradePayment;
 import com.vladimirbabin.github.async_spring_practice.domain.model.Trade;
+import com.vladimirbabin.github.async_spring_practice.domain.model.TradePayment;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
 @Service
@@ -25,32 +26,31 @@ public class TradeCalculationsService implements TradeCalculationUseCase {
     private final TradePaymentMetricsCalculator tradePaymentMetricsCalculator;
 
     @Override
-    public CompletableFuture<List<TradeCalculationDto>> getTradeCalculations() {
-        CompletableFuture<List<Trade>> tradesFuture = getTradesPort.getAllTrades();
-        CompletableFuture<List<TradePayment>> paymentsFuture = getPaymentsPort.getAllPayments();
+    public Flux<TradeCalculationDto> getTradeCalculations() {
+        Mono<Map<Long, List<TradePayment>>> paymentsByTrade =
+                getPaymentsPort.getAllPayments()
+                        .collectMultimap(TradePayment::getTradeId)
+                        .map(multiMap -> multiMap.entrySet().stream()
+                                .collect(Collectors.toMap(
+                                        Map.Entry::getKey,
+                                        entry -> List.copyOf(entry.getValue()))))
+                        .cache();
 
-        return tradesFuture.thenCombine(paymentsFuture, (trades, payments) -> {
-            Map<Long, List<TradePayment>> paymentsByTradeId = payments.stream()
-                    .collect(Collectors.groupingBy(TradePayment::getTradeId));
-
-            return trades.stream()
-                    .map(trade -> TradeCalculationDto.builder()
-                            .tradeId(trade.getId())
-                            .grossProfit(
-                                    tradeMetricsCalculator.calculateGrossProfit(trade)
-                            )
-                            .costOfGoods(
-                                    tradeMetricsCalculator.calculateCostOfGoods(trade)
-                            )
-                            .balance(
-                                    tradePaymentMetricsCalculator.calculateTradePaymentsBalance(
-                                            paymentsByTradeId.get(trade.getId())
-                                    )
-                            )
-                            .build())
-                    .collect(Collectors.toList());
-        });
+        return Flux.zip(
+                getTradesPort.getAllTrades(),
+                paymentsByTrade.repeat(),
+                this::buildDto
+        );
     }
 
+    private TradeCalculationDto buildDto(Trade trade, Map<Long, List<TradePayment>> payments) {
+        List<TradePayment> paymentsForTrade = payments.getOrDefault(trade.getId(), List.of());
+        return TradeCalculationDto.builder()
+                .tradeId(trade.getId())
+                .grossProfit(tradeMetricsCalculator.calculateGrossProfit(trade))
+                .costOfGoods(tradeMetricsCalculator.calculateCostOfGoods(trade))
+                .balance(tradePaymentMetricsCalculator.calculateTradePaymentsBalance(paymentsForTrade))
+                .build();
+    }
 
 }

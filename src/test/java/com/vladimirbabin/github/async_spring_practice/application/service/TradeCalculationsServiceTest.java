@@ -3,7 +3,6 @@ package com.vladimirbabin.github.async_spring_practice.application.service;
 import com.vladimirbabin.github.async_spring_practice.application.ports.in.TradeCalculationUseCase;
 import com.vladimirbabin.github.async_spring_practice.application.ports.out.GetPaymentsPort;
 import com.vladimirbabin.github.async_spring_practice.application.ports.out.GetTradesPort;
-import com.vladimirbabin.github.async_spring_practice.domain.dto.TradeCalculationDto;
 import com.vladimirbabin.github.async_spring_practice.domain.model.Trade;
 import com.vladimirbabin.github.async_spring_practice.domain.model.TradePayment;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,12 +15,12 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import reactor.core.publisher.Flux;
+import reactor.test.StepVerifier;
 
 import java.math.BigDecimal;
-import java.time.Duration;
 import java.util.Collections;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.BDDAssertions.then;
@@ -82,9 +81,9 @@ class TradeCalculationsServiceTest {
             List<TradePayment> paymentsForTrade2 = List.of(payment1ForTrade2);
 
             given(getTradesPort.getAllTrades())
-                    .willReturn(CompletableFuture.completedFuture(trades));
+                    .willReturn(Flux.fromIterable(trades));
             given(getPaymentsPort.getAllPayments())
-                    .willReturn(CompletableFuture.completedFuture(payments));
+                    .willReturn(Flux.fromIterable(payments));
 
             given(tradeMetricsCalculator.calculateGrossProfit(trade1))
                     .willReturn(GROSS_PROFIT_1);
@@ -101,29 +100,21 @@ class TradeCalculationsServiceTest {
                     .willReturn(BALANCE_2);
 
             // when
-            CompletableFuture<List<TradeCalculationDto>> resultFuture = useCase.getTradeCalculations();
+            var resultFlux = useCase.getTradeCalculations();
 
             // then
-            then(resultFuture).succeedsWithin(Duration.ofSeconds(1))
-                    .satisfies(resultList -> {
-                        then(resultList).hasSize(2);
-
-                        then(resultList).first()
-                                .satisfies(dto -> {
-                                    then(dto.getTradeId()).isEqualTo(TRADE_ID_1);
-                                    then(dto.getGrossProfit()).isEqualTo(GROSS_PROFIT_1);
-                                    then(dto.getCostOfGoods()).isEqualTo(COST_OF_GOODS_1);
-                                    then(dto.getBalance()).isEqualTo(BALANCE_1);
-                                });
-
-                        then(resultList.get(1))
-                                .satisfies(dto -> {
-                                    then(dto.getTradeId()).isEqualTo(TRADE_ID_2);
-                                    then(dto.getGrossProfit()).isEqualTo(GROSS_PROFIT_2);
-                                    then(dto.getCostOfGoods()).isEqualTo(COST_OF_GOODS_2);
-                                    then(dto.getBalance()).isEqualTo(BALANCE_2);
-                                });
-                    });
+            StepVerifier.create(resultFlux)
+                    .expectNextMatches(dto ->
+                            dto.getTradeId().equals(TRADE_ID_1) &&
+                                    dto.getGrossProfit().equals(GROSS_PROFIT_1) &&
+                                    dto.getCostOfGoods().equals(COST_OF_GOODS_1) &&
+                                    dto.getBalance().equals(BALANCE_1))
+                    .expectNextMatches(dto ->
+                            dto.getTradeId().equals(TRADE_ID_2) &&
+                                    dto.getGrossProfit().equals(GROSS_PROFIT_2) &&
+                                    dto.getCostOfGoods().equals(COST_OF_GOODS_2) &&
+                                    dto.getBalance().equals(BALANCE_2))
+                    .verifyComplete();
         }
     }
 
@@ -139,9 +130,9 @@ class TradeCalculationsServiceTest {
             List<Trade> trades = List.of(trade1);
 
             given(getTradesPort.getAllTrades())
-                    .willReturn(CompletableFuture.completedFuture(trades));
+                    .willReturn(Flux.fromIterable(trades));
             given(getPaymentsPort.getAllPayments())
-                    .willReturn(CompletableFuture.completedFuture(Collections.emptyList()));
+                    .willReturn(Flux.empty());
 
             given(tradeMetricsCalculator.calculateGrossProfit(trade1))
                     .willReturn(GROSS_PROFIT_1);
@@ -152,20 +143,16 @@ class TradeCalculationsServiceTest {
                     .willReturn(BigDecimal.ZERO);
 
             // when
-            CompletableFuture<List<TradeCalculationDto>> resultFuture = useCase.getTradeCalculations();
+            var tradeCalculations = useCase.getTradeCalculations();
 
             // then
-            then(resultFuture).succeedsWithin(Duration.ofSeconds(1))
-                    .satisfies(resultList -> {
-                        then(resultList).hasSize(1);
-                        then(resultList).first()
-                                .satisfies(dto -> {
-                                    then(dto.getTradeId()).isEqualTo(TRADE_ID_1);
-                                    then(dto.getGrossProfit()).isEqualTo(GROSS_PROFIT_1);
-                                    then(dto.getCostOfGoods()).isEqualTo(COST_OF_GOODS_1);
-                                    then(dto.getBalance()).isZero();
-                                });
-                    });
+            StepVerifier.create(tradeCalculations)
+                    .expectNextMatches(dto ->
+                        dto.getTradeId().equals(TRADE_ID_1) &&
+                        dto.getGrossProfit().equals(GROSS_PROFIT_1) &&
+                        dto.getCostOfGoods().equals(COST_OF_GOODS_1) &&
+                        dto.getBalance().equals(BigDecimal.ZERO))
+                    .verifyComplete();
         }
 
         @DisplayName("should return an empty list when no trades exist")
@@ -174,16 +161,15 @@ class TradeCalculationsServiceTest {
         void shouldReturnEmptyList_WhenNoTradesExist(List<TradePayment> payments, String scenarioDescription) {
             // given
             given(getTradesPort.getAllTrades())
-                    .willReturn(CompletableFuture.completedFuture(Collections.emptyList()));
+                    .willReturn(Flux.empty());
             given(getPaymentsPort.getAllPayments())
-                    .willReturn(CompletableFuture.completedFuture(payments));
+                    .willReturn(Flux.fromIterable(payments));
 
             // when
-            CompletableFuture<List<TradeCalculationDto>> resultFuture = useCase.getTradeCalculations();
+            var resultFlux = useCase.getTradeCalculations();
 
             // then
-            then(resultFuture).succeedsWithin(Duration.ofSeconds(1))
-                    .isEqualTo(Collections.emptyList());
+            then(resultFlux).isEqualTo(Collections.emptyList());
             verifyNoInteractions(tradeMetricsCalculator, tradePaymentMetricsCalculator);
         }
 

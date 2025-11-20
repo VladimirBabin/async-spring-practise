@@ -10,7 +10,7 @@ import java.util.List;
  */
 @Data
 @Builder
-public class ExecutorStatusDto {
+public class SchedulerStatusDto {
     // Configuration properties
     private String threadNamePrefix;
     private int corePoolSize;

@@ -9,12 +9,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import reactor.core.publisher.Flux;
+import reactor.test.StepVerifier;
 
 import java.math.BigDecimal;
-import java.time.Duration;
-import java.util.Collections;
-import java.util.List;
-import java.util.concurrent.CompletableFuture;
 
 import static org.assertj.core.api.BDDAssertions.then;
 import static org.mockito.BDDMockito.given;
@@ -53,40 +51,39 @@ class TradePersistenceAdapterTest {
             // given
             TradeEntity entity1 = createTradeEntity(TRADE_ID_1, PRODUCT_NAME_1);
             TradeEntity entity2 = createTradeEntity(TRADE_ID_2, PRODUCT_NAME_2);
-            List<TradeEntity> entities = List.of(entity1, entity2);
 
             Trade domain1 = createDomainTrade(TRADE_ID_1, PRODUCT_NAME_1);
             Trade domain2 = createDomainTrade(TRADE_ID_2, PRODUCT_NAME_2);
 
-            given(tradeRepository.findAll()).willReturn(entities);
+            given(tradeRepository.findAll())
+                    .willReturn(Flux.just(entity1, entity2));
             given(tradeMapper.toDomain(entity1)).willReturn(domain1);
             given(tradeMapper.toDomain(entity2)).willReturn(domain2);
 
-            // when
-            CompletableFuture<List<Trade>> resultFuture = adapter.getAllTrades();
+            Flux<Trade> resultFlux = adapter.getAllTrades();
 
-            // then
-            then(resultFuture)
-                    .succeedsWithin(Duration.ofSeconds(1))
-                    .satisfies(tradeList -> {
+            StepVerifier.create(resultFlux.collectList())
+                    .assertNext(tradeList -> {
                         then(tradeList).hasSize(2);
                         then(tradeList).containsExactly(domain1, domain2);
-                    });
+                    })
+                    .verifyComplete();
+
         }
 
         @Test
         @DisplayName("should return a future with an empty list when repository finds no entities")
         void shouldReturnFutureWithEmptyList_WhenRepositoryFindsNoEntities() {
             // given
-            given(tradeRepository.findAll()).willReturn(Collections.emptyList());
+            given(tradeRepository.findAll()).willReturn(Flux.empty());
 
             // when
-            CompletableFuture<List<Trade>> resultFuture = adapter.getAllTrades();
+            Flux<Trade> resultFlux = adapter.getAllTrades();
 
             // then
-            then(resultFuture)
-                    .succeedsWithin(Duration.ofSeconds(1))
-                    .isEqualTo(Collections.emptyList());
+            StepVerifier.create(resultFlux)
+                    .expectNextCount(0)
+                    .verifyComplete();
 
             verifyNoInteractions(tradeMapper);
         }

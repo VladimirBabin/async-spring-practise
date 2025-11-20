@@ -1,8 +1,8 @@
 package com.vladimirbabin.github.async_spring_practice.adapters.in.web;
 
 import com.vladimirbabin.github.async_spring_practice.application.ports.in.TradeCalculationUseCase;
-import com.vladimirbabin.github.async_spring_practice.application.service.observability.ExecutorMonitoringService;
-import com.vladimirbabin.github.async_spring_practice.domain.dto.ExecutorStatusDto;
+import com.vladimirbabin.github.async_spring_practice.application.service.observability.SchedulerMonitoringService;
+import com.vladimirbabin.github.async_spring_practice.domain.dto.SchedulerStatusDto;
 import com.vladimirbabin.github.async_spring_practice.domain.dto.TradeCalculationDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,7 +19,7 @@ import java.util.concurrent.CompletableFuture;
 public class TradeDashboardController {
 
     private final TradeCalculationUseCase tradeCalculationUseCase;
-    private final ExecutorMonitoringService executorMonitoringService;
+    private final SchedulerMonitoringService schedulerMonitoringService;
 
 
     @GetMapping("/trade-calculations")
@@ -38,7 +38,7 @@ public class TradeDashboardController {
      * @return A map of executor bean names to their current status.
      */
     @GetMapping("/executor-status")
-    public Map<String, ExecutorStatusDto> getExecutorStatus() {
-        return executorMonitoringService.getExecutorStatuses();
+    public Map<String, SchedulerStatusDto> getExecutorStatus() {
+        return schedulerMonitoringService.getExecutorStatuses();
     }
 }
