@@ -1,14 +1,14 @@
 package com.vladimirbabin.github.async_spring_practice.adapters.in.web;
 
 import com.vladimirbabin.github.async_spring_practice.application.ports.in.TradeCalculationUseCase;
+import com.vladimirbabin.github.async_spring_practice.application.service.observability.SchedulerMonitoringService;
+import com.vladimirbabin.github.async_spring_practice.domain.dto.SchedulerStatusDto;
 import com.vladimirbabin.github.async_spring_practice.domain.dto.TradeCalculationDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
-import java.util.concurrent.CompletableFuture;
+import reactor.core.publisher.Flux;
 
 @RestController
 @RequestMapping("/api/v1/dashboards")
@@ -16,12 +16,17 @@ import java.util.concurrent.CompletableFuture;
 public class TradeDashboardController {
 
     private final TradeCalculationUseCase tradeCalculationUseCase;
+    private final SchedulerMonitoringService schedulerMonitoringService;
 
-    // TODO: add endpoint that checks which executors run or not. I.e. put threads into map and return. Easier with beans. Define thread name prefixes.
-    // Which threads are active, what kind of threads are blocking?
 
     @GetMapping("/trade-calculations")
-    public CompletableFuture<List<TradeCalculationDto>> getTradeCalculations() {
+    public Flux<TradeCalculationDto> getTradeCalculations() {
         return tradeCalculationUseCase.getTradeCalculations();
     }
+
+    @GetMapping("/scheduler-status")
+    public Flux<SchedulerStatusDto> schedulerStatus() {
+        return schedulerMonitoringService.getSchedulerStatus();
+    }
+
 }
