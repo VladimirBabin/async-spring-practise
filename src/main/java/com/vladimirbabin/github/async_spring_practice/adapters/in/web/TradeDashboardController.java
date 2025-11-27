@@ -8,10 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.CompletableFuture;
+import reactor.core.publisher.Flux;
 
 @RestController
 @RequestMapping("/api/v1/dashboards")
@@ -23,22 +20,13 @@ public class TradeDashboardController {
 
 
     @GetMapping("/trade-calculations")
-    public CompletableFuture<List<TradeCalculationDto>> getTradeCalculations() {
+    public Flux<TradeCalculationDto> getTradeCalculations() {
         return tradeCalculationUseCase.getTradeCalculations();
     }
 
-    /**
-     * Provides real-time monitoring of all configured ThreadPoolTaskExecutor beans.
-     * This is useful for observing the load on different thread pools.
-     * <p>
-     * A high number of active threads or a consistently growing queue size can indicate a bottleneck,
-     * often caused by slow downstream services or blocking I/O operations. While this endpoint
-     * cannot definitively state a thread is "blocked", these metrics are strong indicators.
-     *
-     * @return A map of executor bean names to their current status.
-     */
-    @GetMapping("/executor-status")
-    public Map<String, SchedulerStatusDto> getExecutorStatus() {
-        return schedulerMonitoringService.getExecutorStatuses();
+    @GetMapping("/scheduler-status")
+    public Flux<SchedulerStatusDto> schedulerStatus() {
+        return schedulerMonitoringService.getSchedulerStatus();
     }
+
 }

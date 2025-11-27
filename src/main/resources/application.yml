@@ -32,4 +32,13 @@ app:
       max-idle-time: 10m
       connect-timeout: 5s
       validation-query: SELECT 1
-      register-jmx: true
+      register-jmx: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  metrics:
+    enable:
+      reactor: true

@@ -23,9 +23,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.stream.Stream;
 
-import static org.assertj.core.api.BDDAssertions.then;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.BDDMockito.verifyNoInteractions;
 
 @ExtendWith(MockitoExtension.class)
 class TradeCalculationsServiceTest {
@@ -139,7 +138,7 @@ class TradeCalculationsServiceTest {
             given(tradeMetricsCalculator.calculateCostOfGoods(trade1))
                     .willReturn(COST_OF_GOODS_1);
 
-            given(tradePaymentMetricsCalculator.calculateTradePaymentsBalance(null))
+            given(tradePaymentMetricsCalculator.calculateTradePaymentsBalance(Collections.emptyList()))
                     .willReturn(BigDecimal.ZERO);
 
             // when
@@ -169,7 +168,10 @@ class TradeCalculationsServiceTest {
             var resultFlux = useCase.getTradeCalculations();
 
             // then
-            then(resultFlux).isEqualTo(Collections.emptyList());
+            StepVerifier.create(resultFlux)
+                    .expectNextCount(0)
+                    .verifyComplete();
+
             verifyNoInteractions(tradeMetricsCalculator, tradePaymentMetricsCalculator);
         }
 

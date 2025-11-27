@@ -36,10 +36,9 @@ public class TradeCalculationsService implements TradeCalculationUseCase {
                                         entry -> List.copyOf(entry.getValue()))))
                         .cache();
 
-        return Flux.zip(
-                getTradesPort.getAllTrades(),
-                paymentsByTrade.repeat(),
-                this::buildDto
+        return paymentsByTrade.flatMapMany(map ->
+                getTradesPort.getAllTrades()
+                        .map(trade -> buildDto(trade, map))
         );
     }
 

@@ -6,23 +6,13 @@ import lombok.Data;
 import java.util.List;
 
 /**
- * A DTO representing the real-time status of a ThreadPoolTaskExecutor bean.
+ * A DTO representing the real-time status of a Reactor scheduler.
  */
 @Data
 @Builder
 public class SchedulerStatusDto {
-    // Configuration properties
-    private String threadNamePrefix;
-    private int corePoolSize;
-    private int maxPoolSize;
-    private int queueCapacity;
-
-    // Real-time metrics
-    private int currentPoolSize;
-    private int activeThreads;
-    private int queuedTasks;
-    private long completedTaskCount;
-
-    // Granular thread details
+    private String name;
+    private String type;
+    private String backingClass;
     private List<ThreadStateDto> threads;
 }
